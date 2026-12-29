@@ -1,0 +1,17 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+# patch up a stock 2.4.26 for kernel_build.kaem
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+[[ $# -eq 1 && -f "$1/arch/i386/kernel/head.S" ]] || { echo "usage: $0 LINUX-2.4.26" >&2; exit 2; }
+cd "$1"
+
+patch -s -p1 <"$here/patches/tcc.patch"
+cp "$here/config" .config
+cp -a include/asm-i386 include/asm
+patch -s -p1 <"$here/patches/uefi.patch"
+cp -r "$here/src/." .
+# FAT is case insensitive, these collide
+rm -f net/ipv4/netfilter/ipt_{DSCP,ECN,MARK,TCPMSS,TOS}.c net/ipv6/netfilter/ip6t_MARK.c \
+	include/linux/netfilter_ipv4/ipt_{DSCP,ECN,MARK,TCPMSS,TOS}.h \
+	include/linux/netfilter_ipv6/ip6t_MARK.h

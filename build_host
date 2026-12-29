@@ -1,0 +1,15 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+# kernel_build.kaem but on the host
+# TCC = tcc-mes from /root/bin on a bootstrapped disk, TINYCC = its source
+set -euo pipefail
+[[ $# -eq 2 && -x "${TCC:-}" && -d "${TINYCC:-}/include" ]] ||
+	{ echo "usage: TCC=tcc-mes TINYCC=tinycc $0 LINUX-2.4.26 OUTPUT" >&2; exit 2; }
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+tcc="$(realpath "$TCC")" inc="$(realpath "$TINYCC")/include" out="$(realpath -m "$2")"
+read -r -a flags < <(sed -n 's/^alias KF="\(.*\)"$/\1/p' "$here/kernel_build.kaem")
+cd "$1"
+flags=("${flags[@]/#-I\/linux-2.4.26/-I$PWD}")
+flags=("${flags[@]/#-I\/tinycc\/include/-I$inc}")
+mapfile -t files < <(sed -n '/^tcc KF/,$p' "$here/kernel_build.kaem" | sed '1d;s/[ \\]//g')
+"$tcc" "${flags[@]}" -o "$out" "${files[@]}"
