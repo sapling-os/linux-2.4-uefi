@@ -333,6 +333,18 @@
  
  static void con_release_unimap(struct uni_pagedir *p)
  {
+--- a/drivers/char/pc_keyb.c
++++ b/drivers/char/pc_keyb.c
+@@ -898,7 +898,8 @@
+ 
+ void __init pckbd_init_hw(void)
+ {
+-	if (!kbd_controller_present()) {
++	/* floating bus reads 0xff, no i8042 on some UEFI boxes */
++	if (!kbd_controller_present() || kbd_read_status() == 0xff) {
+ 		kbd_exists = 0;
+ 		return;
+ 	}
 --- a/drivers/pci/pci.c
 +++ b/drivers/pci/pci.c
 @@ -1108,6 +1108,7 @@
